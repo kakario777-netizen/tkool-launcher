@@ -48,6 +48,16 @@ namespace TkoolLauncher
         static readonly LinkedList<string> thumbLru = new LinkedList<string>();
         public static readonly HashSet<string> NoHero = new HashSet<string>();   // 타이틀 그림이 없는 게임 (만들어 봤더니 없음)
 
+        /// <summary>풀어 둔 목록 그림 버리기 (화면에 다시 나오면 작은 JPG에서 금방 다시 풂)</summary>
+        public static void TrimMemory()
+        {
+            lock (lk)
+            {
+                foreach (var b in thumbBmp.Values) { Draw.Forget(b); b.Dispose(); }
+                thumbBmp.Clear(); thumbLru.Clear();
+            }
+        }
+
         /// <summary>목록 카드용 작은 그림. 없으면 null (만들기는 예약)</summary>
         public static Bitmap Thumb(GameInfo g)
         {
@@ -65,7 +75,7 @@ namespace TkoolLauncher
             lock (lk)
             {
                 thumbBmp[id] = bmp; thumbLru.AddFirst(id);
-                while (thumbLru.Count > 160) { string old = thumbLru.Last.Value; thumbLru.RemoveLast(); if (thumbBmp.TryGetValue(old, out Bitmap ob)) { thumbBmp.Remove(old); ob.Dispose(); } }
+                while (thumbLru.Count > 120) { string old = thumbLru.Last.Value; thumbLru.RemoveLast(); if (thumbBmp.TryGetValue(old, out Bitmap ob)) { thumbBmp.Remove(old); Draw.Forget(ob); ob.Dispose(); } }
             }
             return bmp;
         }

@@ -859,9 +859,32 @@ namespace TkoolLauncher
             try { Activate(); } catch { }
         }
 
+        [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern bool SetProcessWorkingSetSize(IntPtr p, IntPtr min, IntPtr max);
+
+        /// <summary>
+        /// 메모리 비우기: 런처 화면이 안 보일 때(알림 영역·게임 중) 미리 줄여 둔 표지·풀어 둔 목록 그림을 버리고
+        /// 윈도우에 메모리를 돌려줌 — 램 8GB 기기라 게임 쪽에 더 쓰이게. 화면이 다시 뜨면 작은 JPG에서 금방 다시 만듦.
+        /// </summary>
+        public void TrimMemory(string why)
+        {
+            try
+            {
+                long before = Environment.WorkingSet;
+                Draw.ClearCache();
+                CoverArt.TrimMemory();
+                GC.Collect(2, GCCollectionMode.Forced, true, true);
+                GC.WaitForPendingFinalizers();
+                GC.Collect();
+                SetProcessWorkingSetSize(System.Diagnostics.Process.GetCurrentProcess().Handle, (IntPtr)(-1), (IntPtr)(-1));
+                Log.Info("메모리 비움(" + why + "): " + (before >> 20) + "MB → " + (Environment.WorkingSet >> 20) + "MB");
+            }
+            catch { }
+        }
+
         public void ToTray()
         {
             Hide();
+            TrimMemory("알림 영역");
             Log.Info("런처 화면 닫음 — 알림 영역에서 계속 실행");
             if (!trayTipShown && tray != null)
             {
@@ -964,6 +987,7 @@ namespace TkoolLauncher
 
         void ShowCurtain(string title)
         {
+            BeginInvoke(new Action(() => TrimMemory("게임 시작")));
             curtain = true; curtainSeen = false; curtainLeaving = false; curtainTitle = title;
             menu.Open = false; quick.Open = false; quick.T = 0;
             if (!Visible) Show();

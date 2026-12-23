@@ -72,6 +72,24 @@ namespace TkoolLauncher
         class Scaled { public Bitmap Bmp; public int W, H, Rad; }
         static readonly Dictionary<Image, List<Scaled>> scaled = new Dictionary<Image, List<Scaled>>();
         static int scaledCount;
+        static long scaledPixels;   // 미리 줄여 둔 그림 전체 크기 — 너무 커지면 비움 (예전엔 400장까지 쌓여 메모리 100MB+)
+        const long MaxPixels = 9_000_000;   // 약 36MB
+
+        /// <summary>미리 줄여 둔 그림 전부 버리기 (게임 켤 때·알림 영역으로 갈 때)</summary>
+        public static void ClearCache()
+        {
+            foreach (var l in scaled.Values) foreach (var v in l) v.Bmp.Dispose();
+            scaled.Clear(); scaledCount = 0; scaledPixels = 0;
+        }
+
+        /// <summary>원본 그림을 버릴 때 그 그림으로 만든 것도 같이</summary>
+        public static void Forget(Image img)
+        {
+            List<Scaled> l;
+            if (img == null || !scaled.TryGetValue(img, out l)) return;
+            foreach (var v in l) { scaledPixels -= (long)v.W * v.H; v.Bmp.Dispose(); scaledCount--; }
+            scaled.Remove(img);
+        }
         static int madeThisFrame; static long frameAt;
 
         public static void Image(Graphics g, Image img, Rectangle r, int radius)
@@ -135,13 +153,13 @@ namespace TkoolLauncher
                 }
                 else g.DrawImage(img, new Rectangle(0, 0, w, h));
             }
-            if (scaledCount > 400) { foreach (var l in scaled.Values) foreach (var v in l) v.Bmp.Dispose(); scaled.Clear(); scaledCount = 0; old = null; }
+            if (scaledCount > 400 || scaledPixels > MaxPixels) { ClearCache(); old = null; }
             List<Scaled> list;
             if (!scaled.TryGetValue(img, out list)) scaled[img] = list = new List<Scaled>();
-            if (old != null && list.Remove(old)) { old.Bmp.Dispose(); scaledCount--; }   // 애니메이션 중간 크기는 바꿔 끼움
-            else if (list.Count >= 3) { list[0].Bmp.Dispose(); list.RemoveAt(0); scaledCount--; }
+            if (old != null && list.Remove(old)) { scaledPixels -= (long)old.W * old.H; old.Bmp.Dispose(); scaledCount--; }   // 애니메이션 중간 크기는 바꿔 끼움
+            else if (list.Count >= 3) { scaledPixels -= (long)list[0].W * list[0].H; list[0].Bmp.Dispose(); list.RemoveAt(0); scaledCount--; }
             var s = new Scaled { Bmp = b, W = w, H = h, Rad = radius };
-            list.Add(s); scaledCount++;
+            list.Add(s); scaledCount++; scaledPixels += (long)w * h;
             return s;
         }
 
