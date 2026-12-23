@@ -96,6 +96,7 @@ namespace TkoolLauncher
             try { LoopGuard.Start(); } catch { }
             Theme.ApplyAccent();
             LoadBackground();
+            InitGpu();
             try { Hotkeys.Start(); } catch { }
             SetupTray();
             ResForce.Start(() => GameDoctor.Library);
@@ -735,7 +736,7 @@ namespace TkoolLauncher
         // 배경은 한 장으로 미리 합쳐 두고 그대로 찍기 (매 프레임 전체 화면 그림 늘리기가 버벅임의 큰 원인)
         Bitmap bgCache; object bgKeyA, bgKeyB, bgKeyC; int bgKeyFade = -1; Size bgKeySize;
 
-        void PaintBackground(Graphics g)
+        void PaintBackground(G g)
         {
             var r = ClientRectangle;
             if (r.Width <= 0 || r.Height <= 0) return;
@@ -951,9 +952,85 @@ namespace TkoolLauncher
 
         int paintErrAt;
 
+        // ───────── 그래픽카드(GPU)로 그리기 ─────────
+        System.Windows.Forms.Integration.ElementHost gpuHost;
+        GpuCanvas gpuCanvas;
+        int gpuFails;
+        public bool GpuOn => gpuHost != null;
+
+        /// <summary>WPF 판을 깔아 화면을 GPU로 그림 (안 되면 예전 CPU 방식 그대로)</summary>
+        public void InitGpu()
+        {
+            if (gpuHost != null || !Settings.GpuDraw) return;
+            try
+            {
+                gpuCanvas = new GpuCanvas(this);
+                gpuHost = new System.Windows.Forms.Integration.ElementHost { Dock = DockStyle.Fill, Child = gpuCanvas, BackColor = Color.Black, TabStop = false };
+                Controls.Add(gpuHost);
+                gpuHost.SendToBack();   // 검색 입력 칸 같은 진짜 창 조각은 그 위에
+                Log.Info("화면 그리기: 그래픽카드(GPU)");
+            }
+            catch (Exception ex)
+            {
+                Log.Error("GPU 그리기 시작 실패 — CPU로 그림", ex);
+                StopGpu();
+            }
+        }
+
+        public void StopGpu()
+        {
+            try { if (gpuHost != null) { Controls.Remove(gpuHost); gpuHost.Dispose(); } } catch { }
+            gpuHost = null; gpuCanvas = null;
+            Invalidate();
+        }
+
+        public void PaintGpu(System.Windows.Media.DrawingContext dc, double k)
+        {
+            var g = new G(dc, ClientRectangle, k);
+            try { PaintAll(g); gpuFails = 0; }
+            catch (Exception ex)
+            {
+                gpuFails++;
+                if (Environment.TickCount - paintErrAt > 60000) { paintErrAt = Environment.TickCount; Log.Error("화면 그리기(GPU)", ex); }
+                if (gpuFails >= 5)
+                {
+                    // 계속 실패하면 이번 실행 동안 CPU 방식으로
+                    Log.Info("GPU 그리기가 계속 실패해서 CPU로 바꿈");
+                    BeginInvoke(new Action(StopGpu));
+                }
+            }
+            finally { g.End(); }
+        }
+
+        /// <summary>GPU 판이 받은 터치·마우스를 원래 처리로</summary>
+        public void ForwardMouse(int kind, int x, int y, MouseButtons b, int delta)
+        {
+            var e = new MouseEventArgs(b, 1, x, y, delta);
+            if (kind == 0) OnMouseDown(e);
+            else if (kind == 1) OnMouseMove(e);
+            else if (kind == 2) OnMouseUp(e);
+            else OnMouseWheel(e);
+        }
+
+        protected override void OnInvalidated(InvalidateEventArgs e)
+        {
+            base.OnInvalidated(e);
+            var c = gpuCanvas;
+            if (c == null) return;
+            try
+            {
+                if (c.Dispatcher.CheckAccess()) c.InvalidateVisual();
+                else c.Dispatcher.BeginInvoke(new Action(c.InvalidateVisual));
+            }
+            catch { }
+        }
+
+        protected override void OnPaintBackground(PaintEventArgs e) { if (gpuHost == null) base.OnPaintBackground(e); }
+
         protected override void OnPaint(PaintEventArgs e)
         {
-            try { PaintAll(e); }
+            if (gpuHost != null) return;   // GPU 판이 그림
+            try { PaintAll(e.Graphics); }
             catch (Exception ex)
             {
                 // 그리기 오류가 계속 나도 런처가 꺼지지 않게: 1분에 한 번만 기록
@@ -961,11 +1038,10 @@ namespace TkoolLauncher
             }
         }
 
-        void PaintAll(PaintEventArgs e)
+        void PaintAll(G g)
         {
             if (stack.Count == 0) return;
             if (Cur.Area.Width == 0) LayoutScreens();
-            var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
             Draw.EnsureFonts();
 
@@ -1018,7 +1094,7 @@ namespace TkoolLauncher
             catch (Exception ex) { Log.Error("게임 창 가운데로", ex); }
         }
 
-        void PaintCurtain(Graphics g)
+        void PaintCurtain(G g)
         {
             var r = ClientRectangle;
             // 플레이 중엔 런처 안에서 게임이 뜬 것처럼 검은 판만 (게임 창이 그 위에)
@@ -1031,11 +1107,10 @@ namespace TkoolLauncher
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine);
         }
 
-        void PaintTopBar(Graphics g)
+        void PaintTopBar(G g)
         {
             int h = Theme.S(TopH);
-            using (var lg = new LinearGradientBrush(new Rectangle(0, 0, Width, h + 1), Color.FromArgb(150, 9, 12, 16), Color.FromArgb(0, 9, 12, 16), 90f))
-                g.FillRectangle(lg, 0, 0, Width, h);
+            g.FillGradient(new Rectangle(0, 0, Width, h), Color.FromArgb(150, 9, 12, 16), Color.FromArgb(0, 9, 12, 16), 90f);
             menuIcon = new Rectangle(Theme.S(8), 0, Theme.S(52), h);
             Draw.Hamburger(g, menuIcon, Theme.Text);
 
@@ -1059,7 +1134,7 @@ namespace TkoolLauncher
             }
         }
 
-        void PaintBottomBar(Graphics g)
+        void PaintBottomBar(G g)
         {
             int h = Theme.S(BottomH);
             var r = new Rectangle(0, Height - h, Width, h);
@@ -1135,7 +1210,7 @@ namespace TkoolLauncher
             }, "누르면 자세히 · 최근 300개까지 남겨 둠");
         }
 
-        void PaintToast(Graphics g)
+        void PaintToast(G g)
         {
             if (toast == null) return;
             int w = Draw.Measure(g, toast, Draw.Body) + Theme.S(40);

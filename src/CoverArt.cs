@@ -510,7 +510,8 @@ namespace TkoolLauncher
         }
 
         /// <summary>비율 그대로, 영역을 꽉 채우도록 가운데 잘라 그리기</summary>
-        public static void DrawCover(Graphics gr, Image img, Rectangle dst, float focusY = 0.5f)
+        public static void DrawCover(Graphics gr, Image img, Rectangle dst, float focusY = 0.5f) => DrawCover(new G(gr), img, dst, focusY);
+        public static void DrawCover(G gr, Image img, Rectangle dst, float focusY = 0.5f)
         {
             float sr = (float)img.Width / img.Height, dr = (float)dst.Width / dst.Height;
             RectangleF s;

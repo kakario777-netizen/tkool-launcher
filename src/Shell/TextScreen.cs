@@ -21,7 +21,7 @@ namespace TkoolLauncher
 
         public override GameInfo FocusedGame => under?.FocusedGame;
 
-        void Wrap(Graphics g, int w)
+        void Wrap(G g, int w)
         {
             if (wrapW == w && lines != null) return;
             wrapW = w; lines = new List<string>();
@@ -42,7 +42,7 @@ namespace TkoolLauncher
             }
         }
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             if (under != null) { under.Area = Area; under.Paint(g); }
             using (var dim = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) g.FillRectangle(dim, Area);
@@ -52,7 +52,7 @@ namespace TkoolLauncher
             Draw.Text(g, title, Draw.Menu, new Rectangle(box.X + S(22), box.Y + S(12), w - S(44), S(36)), Theme.Text,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
             Wrap(g, w - S(56));
-            int lh = (int)Math.Ceiling(Draw.Body.GetHeight(g)) + S(4);
+            int lh = (int)Math.Ceiling(Draw.Body.GetHeight()) + S(4);
             int y0 = box.Y + S(60);
             rowsVisible = Math.Max(1, (box.Bottom - S(16) - y0) / lh);
             top = Math.Max(0, Math.Min(top, Math.Max(0, lines.Count - rowsVisible)));

@@ -32,7 +32,7 @@ namespace TkoolLauncher
 
         public override GameInfo FocusedGame => under?.FocusedGame;
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             if (under != null) { under.Area = Area; under.Paint(g); }
             using (var dim = new SolidBrush(Color.FromArgb(170, 0, 0, 0))) g.FillRectangle(dim, Area);
@@ -45,8 +45,8 @@ namespace TkoolLauncher
             int subH = 0;
             if (sub != null)
             {
-                var ms = TextRenderer.MeasureText(g, sub, Draw.Small, new Size(w - S(44), 0), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
-                subH = Math.Max(S(26), Math.Min(ms.Height + S(4), Draw.Small.Height * 6 + S(4)));
+                int msH = Draw.MeasureH(g, sub, Draw.Small, w - S(44), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+                subH = Math.Max(S(26), Math.Min(msH + S(4), Draw.Small.Height * 6 + S(4)));
             }
             int headH = sub != null ? S(58) + subH : S(60);
             int h = headH + n * rowH + S(20);

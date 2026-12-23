@@ -21,7 +21,7 @@ namespace TkoolLauncher
         public ShellForm Shell;
         public Rectangle Area;          // 위·아래 줄 사이
         public virtual GameInfo FocusedGame => null;
-        public virtual void Paint(Graphics g) { }
+        public virtual void Paint(G g) { }
         public virtual bool Tick(float dt) => false;    // 아직 움직이는 중이면 true
         public virtual void OnPad(Pad b) { }
         public virtual void OnTap(Point p) { }
@@ -83,7 +83,7 @@ namespace TkoolLauncher
             return Math.Abs(scroll - before) > 0.01f;
         }
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             if (items.Count == 0)
             {
@@ -390,7 +390,7 @@ namespace TkoolLauncher
         }
         static readonly Color SeriesColor = Color.FromArgb(255, 170, 150, 255);
         /// <summary>같은 시리즈가 이어진 카드 뒤에 줄마다 둥근 음영 (줄이 넘어가면 위아래가 닿게)</summary>
-        void PaintSeriesBacks(Graphics g)
+        void PaintSeriesBacks(G g)
         {
             int padX = Math.Max(S(6), Gap / 2), padY = S(8);
             for (int i = 0; i < items.Count; )
@@ -690,7 +690,7 @@ namespace TkoolLauncher
             return Math.Abs(scroll - before) > 0.01f;
         }
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             // 탭 줄
             int cy = Area.Y + TabH / 2;
@@ -759,7 +759,7 @@ namespace TkoolLauncher
 
         // ── 알림 종: 새 게임·중복·찍은 표지·시리즈 폴더 알림 모음 ──
         Rectangle searchR;
-        void PaintSearchIcon(Graphics g, Rectangle r)
+        void PaintSearchIcon(G g, Rectangle r)
         {
             searchR = r;
             var oldSm = g.SmoothingMode; g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
@@ -774,7 +774,7 @@ namespace TkoolLauncher
         }
 
         Rectangle bellR;
-        void PaintBell(Graphics g, Rectangle r)
+        void PaintBell(G g, Rectangle r)
         {
             bellR = r;
             int n = Shell.NoticeCount();
@@ -808,7 +808,7 @@ namespace TkoolLauncher
 
         static readonly Color NewYellow = Color.FromArgb(255, 238, 196, 60);
 
-        void PaintNewBox(Graphics g)
+        void PaintNewBox(G g)
         {
             int y = (int)(GridArea.Y + S(20) - scroll) - S(4);
             var box = new Rectangle(Area.X + Pad0 - S(14), y, Area.Width - Pad0 * 2 + S(28), NewHdrH + NewRows * (CapH + Gap) - Gap + S(18));
@@ -876,7 +876,7 @@ namespace TkoolLauncher
             return new Rectangle(z.X + S(12), z.Y + (int)((z.Height - ThumbH) * k), S(14), ThumbH);
         }
 
-        void PaintBar(Graphics g)
+        void PaintBar(G g)
         {
             if (MaxScroll <= 0) return;
             var z = BarZone;
@@ -899,7 +899,7 @@ namespace TkoolLauncher
         Rectangle chipArea, chipLeftR, chipRightR;
         bool chipDrag;
 
-        void PaintChips(Graphics g)
+        void PaintChips(G g)
         {
             int y = Area.Y + TabH + S(10), h = S(38);
             var font = Theme.Px(14, true);
@@ -970,13 +970,13 @@ namespace TkoolLauncher
             if (chipScroll > 0)
             {
                 chipLeftR = new Rectangle(chipArea.X, chipArea.Y, S(44), chipArea.Height);
-                using (var lg = new System.Drawing.Drawing2D.LinearGradientBrush(chipLeftR, Color.FromArgb(240, 18, 22, 28), Color.FromArgb(0, 18, 22, 28), 0f)) g.FillRectangle(lg, chipLeftR);
+                g.FillGradient(chipLeftR, Color.FromArgb(240, 18, 22, 28), Color.FromArgb(0, 18, 22, 28), 0f);
                 Draw.Text(g, "‹", Theme.Px(22, true), chipLeftR, Theme.Text, Draw.Left);
             }
             if (chipScroll < maxScroll)
             {
                 chipRightR = new Rectangle(chipArea.Right - S(44), chipArea.Y, S(44), chipArea.Height);
-                using (var lg = new System.Drawing.Drawing2D.LinearGradientBrush(chipRightR, Color.FromArgb(0, 18, 22, 28), Color.FromArgb(240, 18, 22, 28), 0f)) g.FillRectangle(lg, chipRightR);
+                g.FillGradient(chipRightR, Color.FromArgb(0, 18, 22, 28), Color.FromArgb(240, 18, 22, 28), 0f);
                 Draw.Text(g, "›", Theme.Px(22, true), chipRightR, Theme.Text, Draw.Right);
             }
             g.Clip = oc;
@@ -993,7 +993,7 @@ namespace TkoolLauncher
         }
 
         /// <summary>쯔꾸르 카드: 위 4:3 타이틀 그림(늘리지 않고 맞춤) + 아래 띠(이름 한 줄 · 엔진·한/일 · 상태) + 맨 아래 상태 선</summary>
-        void PaintWideCard(Graphics g, GameInfo gm, Rectangle r)
+        void PaintWideCard(G g, GameInfo gm, Rectangle r)
         {
             int rad = S(6);
             Draw.Fill(g, r, rad, Color.FromArgb(255, 28, 33, 41));
@@ -1026,8 +1026,7 @@ namespace TkoolLauncher
             {
                 // 그림 없음: 엔진 색 바탕 + 이름 첫 글자 (모든 카드 같은 모양)
                 using (var path = TopRound(imgR, rad))
-                using (var lg = new System.Drawing.Drawing2D.LinearGradientBrush(imgR, Color.FromArgb(255, ec.R * 2 / 3, ec.G * 2 / 3, ec.B * 2 / 3), Color.FromArgb(255, ec.R / 4, ec.G / 4, ec.B / 4), 60f))
-                    g.FillPath(lg, path);
+                    g.FillGradient(path, imgR, Color.FromArgb(255, ec.R * 2 / 3, ec.G * 2 / 3, ec.B * 2 / 3), Color.FromArgb(255, ec.R / 4, ec.G / 4, ec.B / 4), 60f);
                 string ch = string.IsNullOrEmpty(gm.Title) ? "?" : gm.Title.Substring(0, char.IsSurrogate(gm.Title[0]) && gm.Title.Length > 1 ? 2 : 1).ToUpperInvariant();
                 Draw.Text(g, ch, Theme.Px(Math.Max(20, imgR.Height / 3f / Theme.Scale), true), imgR, Color.FromArgb(200, 255, 255, 255), Draw.Center);
             }
@@ -1236,7 +1235,7 @@ namespace TkoolLauncher
             Save();
         }
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             if (items == null) items = Order();
             int pad = S(40);
@@ -1387,7 +1386,7 @@ namespace TkoolLauncher
             Shell.FocusChanged();
         }
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             var A = Area;
             if (list.Count == 0) { Draw.Text(g, "정리할 쯔꾸르 게임이 없어요.", Draw.Menu, A, Theme.SubText, Draw.Center); return; }
@@ -1511,7 +1510,7 @@ namespace TkoolLauncher
         }
         public override GameInfo FocusedGame => game;
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             var full = Shell.ClientRectangle;
             int heroBottom = Area.Top + (int)(Area.Height * 0.46f);
@@ -1531,9 +1530,7 @@ namespace TkoolLauncher
                 CoverArt.DrawCover(g, art.Blur, heroRect, 0.3f);
             }
             // 히어로 아래쪽을 배경색으로 자연스럽게
-            using (var lg = new LinearGradientBrush(new Rectangle(0, heroBottom - S(220), full.Width, S(221)),
-                Color.FromArgb(0, Theme.Bg), Theme.Bg, 90f))
-                g.FillRectangle(lg, 0, heroBottom - S(220), full.Width, S(220));
+            g.FillGradient(new Rectangle(0, heroBottom - S(220), full.Width, S(220)), Color.FromArgb(0, Theme.Bg), Theme.Bg, 90f);
             using (var b = new SolidBrush(Color.FromArgb(70, 0, 0, 0))) g.FillRectangle(b, heroRect);
 
             int pad = S(48);
@@ -1557,9 +1554,8 @@ namespace TkoolLauncher
             int rowY = heroBottom - S(36);
             using (var p = new SolidBrush(Theme.Panel)) g.FillRectangle(p, 0, rowY - S(14), full.Width, S(100));
             playBtn = new Rectangle(pad, rowY, S(230), S(64));
-            using (var lg = new LinearGradientBrush(playBtn, Theme.PlayTop, Theme.PlayBottom, 0f))
             using (var path = Theme.Round(playBtn, S(4)))
-                g.FillPath(lg, path);
+                g.FillGradient(path, playBtn, Theme.PlayTop, Theme.PlayBottom, 0f);
             Draw.PlayTriangle(g, new Rectangle(playBtn.X + S(36), playBtn.Y + S(22), S(18), S(20)), Color.White);
             Draw.Text(g, "플레이", Theme.Px(22, true), new Rectangle(playBtn.X + S(66), playBtn.Y, S(140), playBtn.Height), Color.White);
             if (focus == 0 && Shell.ShowFocus) Draw.FocusGlow(g, playBtn, S(4));
@@ -1801,7 +1797,7 @@ namespace TkoolLauncher
             return transKinds;
         }
 
-        void PaintDesc(Graphics g, Rectangle area)
+        void PaintDesc(G g, Rectangle area)
         {
             string desc = GameDesc.Get(game);
             bool needTr = desc != null && Translate.Needs(desc);
@@ -1837,7 +1833,7 @@ namespace TkoolLauncher
                     yy += S(20); total += S(20);
                     continue;
                 }
-                int h = TextRenderer.MeasureText(g, b.Item1, b.Item2, new Size(w, int.MaxValue), flags).Height;
+                int h = Draw.MeasureH(g, b.Item1, b.Item2, w, flags);
                 if (yy + h > dr.Y && yy < dr.Bottom) Draw.Text(g, b.Item1, b.Item2, new Rectangle(dr.X, yy, w, h), b.Item3, flags);
                 yy += h + S(8); total += h + S(8);
             }
@@ -1960,7 +1956,7 @@ namespace TkoolLauncher
             });
         }
 
-        void InfoBlock(Graphics g, ref int x, int y, string label, string value)
+        void InfoBlock(G g, ref int x, int y, string label, string value)
         {
             int w = Math.Max(Draw.Measure(g, label, Draw.Label), Draw.Measure(g, value, Draw.Menu)) + S(48);
             Draw.Text(g, label.ToUpperInvariant(), Draw.Label, new Rectangle(x, y, w, S(20)), Theme.SubText);
@@ -2183,7 +2179,7 @@ namespace TkoolLauncher
             return Math.Abs(T - before) > 0.0001f;
         }
 
-        public void Paint(Graphics g, Rectangle full)
+        public void Paint(G g, Rectangle full)
         {
             if (T <= 0) return;
             int a = (int)(160 * T);
@@ -2291,6 +2287,14 @@ namespace TkoolLauncher
                           Act = () => { Settings.StoreScan = !Settings.StoreScan; Settings.Save(); Shell.Rescan(); } },
                 new Row { Title = "게임 직접 추가", Sub = "자동으로 못 찾은 게임의 실행 파일(exe)을 골라 넣어요", Value = Settings.ManualGames.Count + "개",
                           Act = Shell.AddManualGame },
+                new Row { Title = "화면 그리기", Value = Shell.GpuOn ? "그래픽카드 (빠름)" : (Settings.GpuDraw ? "CPU (그래픽카드 실패)" : "CPU (예전 방식)"),
+                          Sub = "그래픽카드로 그리면 넘길 때 부드러워요. 화면이 이상하면 CPU로 바꿔 주세요",
+                          Act = () =>
+                          {
+                              Settings.GpuDraw = !Shell.GpuOn; Settings.Save();
+                              if (Settings.GpuDraw) Shell.InitGpu(); else Shell.StopGpu();
+                              Shell.Invalidate();
+                          } },
                 new Row { Title = "관리자 권한으로 켜기", Value = Hardware.IsAdmin ? "켜짐" : "꺼짐",
                           Sub = Hardware.IsAdmin ? "켤 때마다 자동으로 관리자 권한 (허락 창 없음)" : "누르면 허락 창이 한 번 뜨고, 그 뒤로는 언제나 관리자로 켜져요",
                           Act = () =>
@@ -2421,7 +2425,7 @@ namespace TkoolLauncher
             Shell.Invalidate();
         }
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             int pad = S(48);
             int w = Math.Min(Area.Width - pad * 2, S(900));

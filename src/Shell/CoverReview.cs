@@ -55,7 +55,7 @@ namespace TkoolLauncher
             return small;
         }
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             int pad = S(40);
             var page = Page;

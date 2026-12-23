@@ -37,7 +37,7 @@ namespace TkoolLauncher
 
         string Label(int i) => counts[i] < 0 ? names[i] : names[i] + "  " + counts[i];
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             if (under != null) { under.Area = Area; under.Paint(g); }
             using (var dim = new SolidBrush(Color.FromArgb(180, 0, 0, 0))) g.FillRectangle(dim, Area);

@@ -144,7 +144,7 @@ namespace TkoolLauncher
             Shell.FocusChanged();
         }
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             int pad = S(40);
             // 검색 칸

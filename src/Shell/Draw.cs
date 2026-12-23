@@ -29,36 +29,40 @@ namespace TkoolLauncher
         public const TextFormatFlags Right = TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
         public const TextFormatFlags Wrap = TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoPadding;
 
-        public static void Text(Graphics g, string s, Font f, Rectangle r, Color c, TextFormatFlags fl = Left)
+        public static void Text(G g, string s, Font f, Rectangle r, Color c, TextFormatFlags fl = Left)
         {
-            TextRenderer.DrawText(g, s ?? "", f, r, c, fl | TextFormatFlags.PreserveGraphicsClipping);   // 잘라내기 영역 지키기 (안 하면 목록 글자가 위 탭까지 튀어나옴)
+            if (g.Gpu) { g.DrawText(s, f, r, c, fl); return; }
+            TextRenderer.DrawText(g.Gdi, s ?? "", f, r, c, fl | TextFormatFlags.PreserveGraphicsClipping);   // 잘라내기 영역 지키기 (안 하면 목록 글자가 위 탭까지 튀어나옴)
         }
 
-        public static void TextShadow(Graphics g, string s, Font f, Rectangle r, Color c, TextFormatFlags fl = Left)
+        public static void TextShadow(G g, string s, Font f, Rectangle r, Color c, TextFormatFlags fl = Left)
         {
             var sr = r; sr.Offset(S(2), S(2));
-            TextRenderer.DrawText(g, s ?? "", f, sr, Color.FromArgb(10, 10, 10), fl | TextFormatFlags.PreserveGraphicsClipping);
-            TextRenderer.DrawText(g, s ?? "", f, r, c, fl | TextFormatFlags.PreserveGraphicsClipping);   // 잘라내기 영역 지키기 (안 하면 목록 글자가 위 탭까지 튀어나옴)
+            Text(g, s, f, sr, Color.FromArgb(10, 10, 10), fl);
+            Text(g, s, f, r, c, fl);   // 잘라내기 영역 지키기 (안 하면 목록 글자가 위 탭까지 튀어나옴)
         }
 
-        public static int Measure(Graphics g, string s, Font f) =>
-            TextRenderer.MeasureText(g, s ?? "", f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine).Width;
+        public static int Measure(G g, string s, Font f) =>
+            g != null && g.Gpu ? g.MeasureWidth(s, f) :
+            (g?.Gdi != null ? TextRenderer.MeasureText(g.Gdi, s ?? "", f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine)
+                            : TextRenderer.MeasureText(s ?? "", f, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine)).Width;
 
-        public static void Fill(Graphics g, Rectangle r, int radius, Color c)
+        /// <summary>줄바꿈 글의 높이</summary>
+        public static int MeasureH(G g, string s, Font f, int width, TextFormatFlags fl) =>
+            g != null && g.Gpu ? g.MeasureHeight(s, f, width, fl) :
+            (g?.Gdi != null ? TextRenderer.MeasureText(g.Gdi, s ?? "", f, new Size(width, int.MaxValue), fl)
+                            : TextRenderer.MeasureText(s ?? "", f, new Size(width, int.MaxValue), fl)).Height;
+
+        public static void Fill(G g, Rectangle r, int radius, Color c)
         {
             if (radius <= 0) { using (var b = new SolidBrush(c)) g.FillRectangle(b, r); return; }
-            Theme.FillRound(g, r, radius, c);
+            g.FillRound(r, radius, c);
         }
 
-        public static void Ring(Graphics g, Rectangle r, int radius, Color c, float width)
-        {
-            using (var path = Theme.Round(r, radius))
-            using (var pen = new Pen(c, width))
-                g.DrawPath(pen, path);
-        }
+        public static void Ring(G g, Rectangle r, int radius, Color c, float width) => g.DrawRound(r, radius, c, width);
 
         /// <summary>스팀덱처럼 포커스된 것 주위 흰 테두리 + 은은한 빛</summary>
-        public static void FocusGlow(Graphics g, Rectangle r, int radius)
+        public static void FocusGlow(G g, Rectangle r, int radius)
         {
             for (int i = 3; i >= 1; i--)
             {
@@ -92,9 +96,10 @@ namespace TkoolLauncher
         }
         static int madeThisFrame; static long frameAt;
 
-        public static void Image(Graphics g, Image img, Rectangle r, int radius)
+        public static void Image(G g, Image img, Rectangle r, int radius)
         {
             if (img == null || r.Width <= 0 || r.Height <= 0) return;
+            if (g.Gpu) { g.DrawImageRound(img, r, radius); return; }   // 그래픽카드는 늘리기·둥글리기가 공짜라 미리 줄여 둘 필요 없음
             List<Scaled> list;
             scaled.TryGetValue(img, out list);
             Scaled sc = null;
@@ -163,7 +168,7 @@ namespace TkoolLauncher
             return s;
         }
 
-        static void DirectImage(Graphics g, Image img, Rectangle r, int radius)
+        static void DirectImage(G g, Image img, Rectangle r, int radius)
         {
             var old = g.InterpolationMode;
             g.InterpolationMode = InterpolationMode.Bilinear;
@@ -182,7 +187,7 @@ namespace TkoolLauncher
         }
 
         /// <summary>패드 버튼 모양 (A/B/X/Y 동그라미, LB/RB, 보기·메뉴 버튼)</summary>
-        public static int PadGlyph(Graphics g, Pad b, int x, int cy)
+        public static int PadGlyph(G g, Pad b, int x, int cy)
         {
             int d = S(22);
             var light = Color.FromArgb(214, 218, 224);
@@ -226,7 +231,7 @@ namespace TkoolLauncher
         }
 
         /// <summary>왼쪽 위 메뉴 아이콘 (줄 세 개)</summary>
-        public static void Hamburger(Graphics g, Rectangle r, Color c)
+        public static void Hamburger(G g, Rectangle r, Color c)
         {
             using (var pen = new Pen(c, S(2.2f)))
             {
@@ -237,7 +242,7 @@ namespace TkoolLauncher
             }
         }
 
-        public static void Battery(Graphics g, int right, int cy, int percent, bool charging)
+        public static void Battery(G g, int right, int cy, int percent, bool charging)
         {
             int w = S(24), h = S(12);
             var body = new Rectangle(right - w - S(3), cy - h / 2, w, h);
@@ -248,7 +253,7 @@ namespace TkoolLauncher
             using (var b = new SolidBrush(c)) g.FillRectangle(b, body.X + S(2), body.Y + S(2), fill, h - S(4) + 1);
         }
 
-        public static void Star(Graphics g, Rectangle r, bool filled, Color c)
+        public static void Star(G g, Rectangle r, bool filled, Color c)
         {
             var pts = new PointF[10];
             float cx = r.X + r.Width / 2f, cy = r.Y + r.Height / 2f + r.Height * 0.04f;
@@ -263,7 +268,7 @@ namespace TkoolLauncher
             else using (var p = new Pen(c, S(2))) { p.LineJoin = LineJoin.Round; g.DrawPolygon(p, pts); }
         }
 
-        public static void PlayTriangle(Graphics g, Rectangle r, Color c)
+        public static void PlayTriangle(G g, Rectangle r, Color c)
         {
             var pts = new[]
             {
@@ -274,7 +279,7 @@ namespace TkoolLauncher
             using (var b = new SolidBrush(c)) g.FillPolygon(b, pts);
         }
 
-        public static void Badge(Graphics g, ref int x, int y, string text, Color c)
+        public static void Badge(G g, ref int x, int y, string text, Color c)
         {
             int w = Measure(g, text, Label) + S(14);
             var r = new Rectangle(x, y, w, S(22));

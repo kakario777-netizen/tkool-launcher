@@ -39,7 +39,7 @@ namespace TkoolLauncher
         const TextFormatFlags One = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix;
         const TextFormatFlags PathF = TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.PathEllipsis | TextFormatFlags.NoPrefix;
 
-        public override void Paint(Graphics g)
+        public override void Paint(G g)
         {
             int pad = S(40);
             if (G.Count == 0) { Draw.Text(g, "중복으로 보이는 게임이 없어요.", Draw.Menu, Area, Theme.SubText, Draw.Center); return; }

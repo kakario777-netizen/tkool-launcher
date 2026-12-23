@@ -579,7 +579,7 @@ namespace TkoolLauncher
             return Math.Min((int)(sw * (sw < 1280 ? 0.6f : 0.4f)), Math.Max(Theme.S(360), (int)(sw * 0.26f)));
         }
 
-        public void Paint(Graphics g, Rectangle full)
+        public void Paint(G g, Rectangle full)
         {
             if (T <= 0) return;
             try { Build(); Categorize(); } catch { }
@@ -666,7 +666,7 @@ namespace TkoolLauncher
             g.Clip = clip;
         }
 
-        void TabIcon(Graphics g, int i, Rectangle r, Color c)
+        void TabIcon(G g, int i, Rectangle r, Color c)
         {
             int cx = r.X + r.Width / 2, cy = r.Y + r.Height / 2;
             using (var p = new Pen(c, S(2)))
@@ -709,7 +709,7 @@ namespace TkoolLauncher
             }
         }
 
-        void PaintList(Graphics g, Rectangle area)
+        void PaintList(G g, Rectangle area)
         {
             int fy = 0;
             for (int i = 0; i < view.Count && i < focus; i++) fy += RowH(view[i]) + S(8);
@@ -772,7 +772,7 @@ namespace TkoolLauncher
             }
         }
 
-        void PaintGrid(Graphics g, Rectangle area)
+        void PaintGrid(G g, Rectangle area)
         {
             int gap = S(8), cw = (area.Width - gap) / 2, ch = S(74);
             int row0 = focus / 2;
@@ -803,12 +803,12 @@ namespace TkoolLauncher
         }
 
         /// <summary>단추 글자: 한 줄에 안 들어가면 띄어쓰기에서 줄을 나눠 최대 3줄, 그래도 안 되면 작은 글씨로</summary>
-        void DrawWrapped(Graphics g, string text, Rectangle box, Color col)
+        void DrawWrapped(G g, string text, Rectangle box, Color col)
         {
             text = text ?? "";
             foreach (var f in new[] { Draw.BodyBold, Draw.Body, Draw.Small, Draw.Tiny })
             {
-                int lh = (int)Math.Ceiling(f.GetHeight(g));
+                int lh = (int)Math.Ceiling(f.GetHeight());
                 int maxLines = Math.Max(1, Math.Min(3, box.Height / Math.Max(1, lh)));
                 var lines = new List<string>();
                 bool ok = true;

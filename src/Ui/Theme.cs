@@ -89,12 +89,7 @@ namespace TkoolLauncher
             return p;
         }
 
-        public static void FillRound(Graphics g, Rectangle r, int radius, Color c)
-        {
-            using (var path = Round(r, radius))
-            using (var b = new SolidBrush(c))
-                g.FillPath(b, path);
-        }
+        public static void FillRound(G g, Rectangle r, int radius, Color c) => g.FillRound(r, radius, c);
 
         /// <summary>터치하기 좋은 큰 평면 버튼</summary>
         public static Button MakeButton(string text, Color? back = null)
